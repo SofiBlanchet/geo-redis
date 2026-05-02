@@ -1,0 +1,26 @@
+services:
+  redis_db:
+    image: redis:alpine
+    container_name: redis_turismo
+    ports:
+      - "6379:6379"
+
+  api_turismo:
+    build: ./api
+    container_name: flask_api
+    ports:
+      - "5000:5000"
+    environment:
+      - REDIS_HOST=redis_db
+    depends_on:
+      - redis_db
+
+  frontend:
+      build: ./web
+      container_name: web_turismo
+      ports:
+        - "8080:80"
+      volumes:
+        - ./web:/usr/share/nginx/html  
+      depends_on:
+        - api_turismo

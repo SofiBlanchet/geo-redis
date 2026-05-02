@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Geo-Turismo TP</title>
+    <style>
+        body { font-family: sans-serif; max-width: 500px; margin: 20px auto; padding: 20px; background: #f9f9f9; }
+        section { background: white; border: 1px solid #ddd; padding: 20px; margin-bottom: 20px; border-radius: 10px; box-shadow: 2px 2px 5px #eee; }
+        h3 { margin-top: 0; color: #984b4b; font-size: 1.1em; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        input, select, button { display: block; width: 100%; margin: 10px 0; padding: 10px; box-sizing: border-box; border-radius: 5px; border: 1px solid #ccc; }
+        button { background: #761648; color: white; border: none; font-weight: bold; cursor: pointer; }
+        button.search-btn { background: #761629; }
+        #log { background: #ecbaba; color: #761629; padding: 10px; font-size: 20px; border-radius: 5px; min-height: 40px; margin-bottom: 10px; }
+        .resultado { background: #e9ecef; padding: 10px; border-radius: 5px; margin-top: 5px; border-left: 4px solid #761648; }
+    </style>
+</head>
+<body>
+    <h2>📍 TP3 Geo-Redis</h2>
+
+    <div id="log">Buscar lugaress</div>
+    
+
+    <section>
+        <h3> Guardar lugar</h3>
+        <select id="add-grupo">
+            <option value="cervecerias">Cervecerías</option>
+            <option value="universidades">Universidades</option>
+            <option value="farmacias">Farmacias</option>
+            <option value="supermercados">Supermercados</option>
+            <option value="emergencias">Emergencias</option>
+        </select>
+        <input type="text" id="add-nombre" placeholder="Nombre (ej: Facultad)">
+        <input type="number" id="add-lon" placeholder="Longitud" value="-58.38">
+        <input type="number" id="add-lat" placeholder="Latitud" value="-34.60">
+        <button onclick="probarGuardar()">GUARDAR LUGAR</button>
+    </section>
+
+    <!-- SECCIÓN BUSCAR -->
+    <section>
+        <h3>Buscar Cercanos (Radio 5km)</h3>
+        <select id="search-grupo">
+            <option value="cervecerias">Cervecerías</option>
+            <option value="universidades">Universidades</option>
+            <option value="farmacias">Farmacias</option>
+            <option value="emergencias">Emergencias</option>
+           a <option vlue="supermercados">Supermercados</option>
+
+        </select>
+        <input type="number" id="search-lon" placeholder="Tu Longitud" value="-58.38">
+        <input type="number" id="search-lat" placeholder="Tu Latitud" value="-34.60">
+        <button class="search-btn" onclick="buscarCercanos()">BUSCAR CERCANOS</button>
+        <div id="resultados-lista"></div>
+    </section>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:5000';
+
+        function escribirLog(txt) {
+            document.getElementById('log').innerText = "> " + txt;
+            console.log(txt);
+        }
+
+        async function probarGuardar() {
+            const nombre = document.getElementById('add-nombre').value;
+            if(!nombre) return alert("¡Poné un nombre!");
+
+            const data = {
+                grupo: document.getElementById('add-grupo').value,
+                nombre: nombre,
+                lon: parseFloat(document.getElementById('add-lon').value),
+                lat: parseFloat(document.getElementById('add-lat').value)
+            };
+
+            escribirLog("Enviando datos...");
+
+            try {
+                const response = await fetch(`${API_BASE}/agregar`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                escribirLog("Respuesta: " + result.mensaje);
+                alert("¡Guardado con éxito!");
+            } catch (error) {
+                escribirLog("ERROR: " + error.message);
+            }
+        }
+
+        async function buscarCercanos() {
+            const grupo = document.getElementById('search-grupo').value;
+            const lon = document.getElementById('search-lon').value;
+            const lat = document.getElementById('search-lat').value;
+            const lista = document.getElementById('resultados-lista');
+            
+            lista.innerHTML = "Buscando...";
+            escribirLog(`Buscando ${grupo} cerca...`);
+
+            try {
+                const url = `${API_BASE}/buscar?grupo=${grupo}&lon=${lon}&lat=${lat}`;
+                const response = await fetch(url);
+                const data = await response.json();
+
+                lista.innerHTML = ""; // Limpiar el "Buscando..."
+
+                if (data.resultados.length === 0) {
+                    lista.innerHTML = "<p>No se encontraron lugares cerca. Buscá otro/p>";
+                } else {
+                    data.resultados.forEach(p => {
+                        const div = document.createElement('div');
+                        div.className = 'resultado';
+                        div.innerHTML = `<b>${p.nombre}</b> - a ${p.distancia_km} km`;
+                        lista.appendChild(div);
+                    });
+                }
+                escribirLog("Búsqueda completada");
+            } catch (error) {
+                escribirLog("ERROR: " + error.message);
+                lista.innerHTML = "Error al conectar con la API.";
+            }
+        }
+    </script>
+</body>
+</html>
